@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>オークション買手数料計算システム</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1rem;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        .calculate-btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 30px;
+        }
+
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .calculate-btn:active {
+            transform: translateY(0);
+        }
+
+        .result-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 20px;
+            border-left: 5px solid #4facfe;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #e1e5e9;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+            font-weight: 700;
+            font-size: 1.3rem;
+            color: #667eea;
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .result-value {
+            font-weight: 700;
+            color: #333;
+            font-size: 1.1rem;
+        }
+
+        .calculation-details {
+            background: #e3f2fd;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95rem;
+            color: #1565c0;
+        }
+
+        .venue-info {
+            background: #fff3e0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #ff9800;
+        }
+
+        .venue-info h3 {
+            color: #e65100;
+            margin-bottom: 10px;
+        }
+
+        .venue-info ul {
+            list-style-type: none;
+            padding-left: 0;
+        }
+
+        .venue-info li {
+            padding: 5px 0;
+            color: #bf360c;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+            
+            .result-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 5px;
+            }
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏛️ オークション手数料計算システム</h1>
+            <p>各会場の手数料と消費税を自動計算</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="form-group">
+                <label for="venue">オークション会場を選択</label>
+                <select id="venue" onchange="showVenueInfo()">
+                    <option value="">-- 会場を選択してください --</option>
+                    <option value="yba_hakoyama">YBA箱山大会</option>
+                    <option value="yba_osaka">YBA大阪・前期・後期大会</option>
+                    <option value="ecoring">エコリングオークション</option>
+                    <option value="star_apparel">スターバイヤーズ（アパレル）</option>
+                    <option value="star_bag_jewelry">スターバイヤーズ（バッグ・ジュエリー）</option>
+                    <option value="jds">JDSオークション</option>
+                    <option value="mekiki">メキキオークション</option>
+                    <option value="ecotrading">エコトレーディング</option>
+                    <option value="aucnet">オークネット</option>
+                    <option value="auction_zero">オークションZERO</option>
+                    <option value="komehyo">コメ兵オークション</option>
+                    <option value="penguin">ペンギンオークション</option>
+                </select>
+            </div>
+
+            <div id="venue-info" class="venue-info hidden">
+                <h3>選択した会場の手数料体系</h3>
+                <ul id="venue-details"></ul>
+            </div>
+
+            <div class="form-group">
+                <label for="amount">落札金額（円）</label>
+                <input type="number" id="amount" placeholder="例: 15000" min="0" step="1">
+            </div>
+
+            <button class="calculate-btn" onclick="calculateFees()">
+                💰 手数料を計算する
+            </button>
+
+            <div id="result" class="result-section hidden">
+                <div class="result-item">
+                    <span class="result-label">入力金額</span>
+                    <span class="result-value" id="input-amount">¥0</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">手数料</span>
+                    <span class="result-value" id="fee-amount">¥0</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">手数料込み金額</span>
+                    <span class="result-value" id="subtotal-amount">¥0</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">消費税（10%）</span>
+                    <span class="result-value" id="tax-amount">¥0</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">🎯 最終支払金額</span>
+                    <span class="result-value" id="final-amount">¥0</span>
+                </div>
+                
+                <div class="calculation-details" id="calculation-details"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const venueInfo = {
+            yba_hakoyama: [
+                "10,000円未満: 手数料13% + 消費税10%",
+                "10,000円以上20,000円未満: 手数料8% + 消費税10%",
+                "20,000円以上: 手数料3% + 消費税10%"
+            ],
+            yba_osaka: [
+                "10,000円未満: 手数料15% + 消費税10%",
+                "10,000円以上20,000円未満: 手数料10% + 消費税10%",
+                "20,000円以上: 手数料5% + 消費税10%"
+            ],
+            ecoring: [
+                "10,000円未満: 手数料500円 + 消費税10%",
+                "10,000円以上50,000円未満: 手数料1,000円 + 消費税10%",
+                "50,000円以上100,000円未満: 手数料2,000円 + 消費税10%",
+                "100,000円以上500,000円未満: 手数料4,000円 + 消費税10%",
+                "500,000円以上1,000,000円未満: 手数料8,000円 + 消費税10%",
+                "1,000,000円以上: 手数料10,000円 + 消費税10%"
+            ],
+            star_apparel: [
+                "手数料10% + 消費税10%"
+            ],
+            star_bag_jewelry: [
+                "手数料5% + 消費税10%"
+            ],
+            jds: [
+                "手数料11%（消費税込み）"
+            ],
+            mekiki: [
+                "手数料3% + 消費税10%"
+            ],
+            ecotrading: [
+                "手数料10% + 消費税10%"
+            ],
+            aucnet: [
+                "12,500円未満: 手数料500円 + 消費税10%",
+                "12,500円以上: 手数料4% + 消費税10%"
+            ],
+            auction_zero: [
+                "手数料5% + 消費税10%"
+            ],
+            komehyo: [
+                "10,000円未満: 手数料15% + 消費税10%",
+                "10,000円以上20,000円未満: 手数料10% + 消費税10%",
+                "20,000円以上: 手数料5% + 消費税10%"
+            ],
+            penguin: [
+                "手数料5% + 消費税10%"
+            ]
+        };
+
+        function showVenueInfo() {
+            const venue = document.getElementById('venue').value;
+            const venueInfoDiv = document.getElementById('venue-info');
+            const venueDetails = document.getElementById('venue-details');
+
+            if (venue && venueInfo[venue]) {
+                venueDetails.innerHTML = venueInfo[venue].map(info => `<li>• ${info}</li>`).join('');
+                venueInfoDiv.classList.remove('hidden');
+            } else {
+                venueInfoDiv.classList.add('hidden');
+            }
+        }
+
+        function calculateFees() {
+            const venue = document.getElementById('venue').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+
+            if (!venue) {
+                alert('オークション会場を選択してください。');
+                return;
+            }
+
+            if (!amount || amount <= 0) {
+                alert('正しい金額を入力してください。');
+                return;
+            }
+
+            let result = calculateByVenue(venue, amount);
+            displayResult(amount, result);
+        }
+
+        function calculateByVenue(venue, amount) {
+            let feeRate = 0;
+            let fixedFee = 0;
+            let calculationSteps = [];
+            let isJDS = false; // JDSオークション用フラグ
+
+            switch (venue) {
+                case 'yba_hakoyama':
+                    if (amount < 10000) {
+                        feeRate = 0.13;
+                        calculationSteps.push(`${amount.toLocaleString()}円 < 10,000円 → 手数料率13%`);
+                    } else if (amount < 20000) {
+                        feeRate = 0.08;
+                        calculationSteps.push(`10,000円 ≤ ${amount.toLocaleString()}円 < 20,000円 → 手数料率8%`);
+                    } else {
+                        feeRate = 0.03;
+                        calculationSteps.push(`${amount.toLocaleString()}円 ≥ 20,000円 → 手数料率3%`);
+                    }
+                    break;
+
+                case 'yba_osaka':
+                    if (amount < 10000) {
+                        feeRate = 0.15;
+                        calculationSteps.push(`${amount.toLocaleString()}円 < 10,000円 → 手数料率15%`);
+                    } else if (amount < 20000) {
+                        feeRate = 0.10;
+                        calculationSteps.push(`10,000円 ≤ ${amount.toLocaleString()}円 < 20,000円 → 手数料率10%`);
+                    } else {
+                        feeRate = 0.05;
+                        calculationSteps.push(`${amount.toLocaleString()}円 ≥ 20,000円 → 手数料率5%`);
+                    }
+                    break;
+
+                case 'ecoring':
+                    if (amount < 10000) {
+                        fixedFee = 500;
+                        calculationSteps.push(`${amount.toLocaleString()}円 < 10,000円 → 手数料500円`);
+                    } else if (amount < 50000) {
+                        fixedFee = 1000;
+                        calculationSteps.push(`10,000円 ≤ ${amount.toLocaleString()}円 < 50,000円 → 手数料1,000円`);
+                    } else if (amount < 100000) {
+                        fixedFee = 2000;
+                        calculationSteps.push(`50,000円 ≤ ${amount.toLocaleString()}円 < 100,000円 → 手数料2,000円`);
+                    } else if (amount < 500000) {
+                        fixedFee = 4000;
+                        calculationSteps.push(`100,000円 ≤ ${amount.toLocaleString()}円 < 500,000円 → 手数料4,000円`);
+                    } else if (amount < 1000000) {
+                        fixedFee = 8000;
+                        calculationSteps.push(`500,000円 ≤ ${amount.toLocaleString()}円 < 1,000,000円 → 手数料8,000円`);
+                    } else {
+                        fixedFee = 10000;
+                        calculationSteps.push(`${amount.toLocaleString()}円 ≥ 1,000,000円 → 手数料10,000円`);
+                    }
+                    break;
+
+                case 'star_apparel':
+                    feeRate = 0.10;
+                    calculationSteps.push(`スターバイヤーズ（アパレル） → 手数料率10%`);
+                    break;
+
+                case 'star_bag_jewelry':
+                    feeRate = 0.05;
+                    calculationSteps.push(`スターバイヤーズ（バッグ・ジュエリー） → 手数料率5%`);
+                    break;
+
+                case 'jds':
+                    // JDSオークション: 入力金額×1.11＝最終金額
+                    isJDS = true;
+                    calculationSteps.push(`JDSオークション → 手数料11%（消費税込み）`);
+                    break;
+
+                case 'mekiki':
+                    feeRate = 0.03;
+                    calculationSteps.push(`メキキオークション → 手数料率3%`);
+                    break;
+
+                case 'ecotrading':
+                    feeRate = 0.10;
+                    calculationSteps.push(`エコトレーディング → 手数料率10%`);
+                    break;
+
+                case 'aucnet':
+                    if (amount < 12500) {
+                        fixedFee = 500;
+                        calculationSteps.push(`${amount.toLocaleString()}円 < 12,500円 → 手数料500円`);
+                    } else {
+                        feeRate = 0.04;
+                        calculationSteps.push(`${amount.toLocaleString()}円 ≥ 12,500円 → 手数料率4%`);
+                    }
+                    break;
+
+                case 'auction_zero':
+                    feeRate = 0.05;
+                    calculationSteps.push(`オークションZERO → 手数料率5%`);
+                    break;
+
+                case 'komehyo':
+                    if (amount < 10000) {
+                        feeRate = 0.15;
+                        calculationSteps.push(`${amount.toLocaleString()}円 < 10,000円 → 手数料率15%`);
+                    } else if (amount < 20000) {
+                        feeRate = 0.10;
+                        calculationSteps.push(`10,000円 ≤ ${amount.toLocaleString()}円 < 20,000円 → 手数料率10%`);
+                    } else {
+                        feeRate = 0.05;
+                        calculationSteps.push(`${amount.toLocaleString()}円 ≥ 20,000円 → 手数料率5%`);
+                    }
+                    break;
+
+                case 'penguin':
+                    feeRate = 0.05;
+                    calculationSteps.push(`ペンギンオークション → 手数料率5%`);
+                    break;
+            }
+
+            // JDSオークション特別処理
+            if (isJDS) {
+                const finalAmount = Math.round(amount * 1.11);
+                calculationSteps.push(`最終金額 = ${amount.toLocaleString()}円 × 1.11 = ${finalAmount.toLocaleString()}円`);
+                return {
+                    fee: finalAmount - amount,
+                    subtotal: finalAmount,
+                    tax: 0,
+                    finalAmount: finalAmount,
+                    calculationSteps: calculationSteps
+                };
+            }
+
+            // 通常の手数料計算
+            const fee = feeRate > 0 ? Math.round(amount * feeRate) : fixedFee;
+            const subtotal = amount + fee;
+            const tax = Math.round(subtotal * 0.1);
+            const finalAmount = subtotal + tax;
+
+            // 計算過程を記録
+            if (feeRate > 0) {
+                calculationSteps.push(`手数料 = ${amount.toLocaleString()}円 × ${(feeRate * 100)}% = ${fee.toLocaleString()}円`);
+            } else {
+                calculationSteps.push(`手数料 = ${fee.toLocaleString()}円（固定）`);
+            }
+            calculationSteps.push(`手数料込み = ${amount.toLocaleString()}円 + ${fee.toLocaleString()}円 = ${subtotal.toLocaleString()}円`);
+            calculationSteps.push(`消費税 = ${subtotal.toLocaleString()}円 × 10% = ${tax.toLocaleString()}円`);
+            calculationSteps.push(`最終金額 = ${subtotal.toLocaleString()}円 + ${tax.toLocaleString()}円 = ${finalAmount.toLocaleString()}円`);
+
+            return {
+                fee: fee,
+                subtotal: subtotal,
+                tax: tax,
+                finalAmount: finalAmount,
+                calculationSteps: calculationSteps
+            };
+        }
+
+        function displayResult(inputAmount, result) {
+            document.getElementById('input-amount').textContent = `¥${inputAmount.toLocaleString()}`;
+            document.getElementById('fee-amount').textContent = `¥${result.fee.toLocaleString()}`;
+            document.getElementById('subtotal-amount').textContent = `¥${result.subtotal.toLocaleString()}`;
+            document.getElementById('tax-amount').textContent = `¥${result.tax.toLocaleString()}`;
+            document.getElementById('final-amount').textContent = `¥${result.finalAmount.toLocaleString()}`;
+            
+            document.getElementById('calculation-details').innerHTML = 
+                '<strong>計算過程:</strong><br>' + result.calculationSteps.join('<br>');
+            
+            document.getElementById('result').classList.remove('hidden');
+            
+            // 結果セクションまでスクロール
+            document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // エンターキーで計算実行
+        document.getElementById('amount').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                calculateFees();
+            }
+        });
+    </script>
+</body>
+</html>
